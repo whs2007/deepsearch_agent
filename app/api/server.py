@@ -29,6 +29,7 @@ from pydantic import BaseModel
 
 from app.agent.main_agent import run_deep_agent
 from app.api.monitor import manager
+from app.core.logging import logger
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -40,7 +41,7 @@ async def lifespan(_app: FastAPI):
     """
     loop = asyncio.get_running_loop()
     manager.set_loop(loop)
-    print(f"[Server] WebSocket Manager bound to loop: {id(loop)}")
+    logger.info(f"WebSocket Manager bound to loop: {id(loop)}")
     yield
 
 
@@ -213,7 +214,7 @@ async def list_files(path: str):
     Args:
         path (str): 目标目录的绝对路径 (必须在 output 目录下)。
     """
-    print(f"[DEBUG] 请求文件列表: {path}")
+    logger.debug(f"请求文件列表: {path}")
 
     try:
         # 和下载接口保持同一条安全边界：前端只能查看 output 目录内部内容
@@ -221,11 +222,11 @@ async def list_files(path: str):
         output_abs = output_dir.resolve()
 
         if not abs_path.is_relative_to(output_abs):
-            print(f"[ERROR] 拒绝访问: {abs_path} 不在 {output_abs} 目录下")
+            logger.error(f"拒绝访问: {abs_path} 不在 {output_abs} 目录下")
             return {"error": "拒绝访问: 只能访问输出目录下的文件"}
 
     except Exception as e:
-        print(f"[ERROR] 路径解析失败: {e}")
+        logger.error(f"路径解析失败: {e}")
         return {"error": f"路径无效: {e}"}
 
     if not abs_path.exists():
@@ -282,7 +283,7 @@ async def websocket_endpoint(websocket: WebSocket, thread_id: str):
     except WebSocketDisconnect:
         # 只移除当前 WebSocket 实例，避免旧连接断开时误删同 thread_id 的新连接
         manager.disconnect(websocket, thread_id)
-        print(f"[WebSocket] 客户端已断开: {thread_id}")
+        logger.info(f"WebSocket 客户端已断开: {thread_id}")
 
     except Exception as e:
         print(f"[WebSocket] 连接异常: {e}")

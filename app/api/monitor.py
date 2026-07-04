@@ -10,15 +10,12 @@ Agent 执行过程监控模块
 import asyncio
 import builtins
 import datetime
-import logging
 from typing import Any, Optional
 
 from fastapi import WebSocket
 
 from app.api.context import get_thread_context
-
-# 结构化日志替代 print()
-_logger = logging.getLogger("deepsearch.monitor")
+from app.core.logging import logger as _logger
 
 
 class ToolMonitor:
@@ -181,19 +178,19 @@ class ConnectionManager:
         """绑定 FastAPI 主事件循环，并同步注册到 monitor"""
         self.loop = loop
         monitor.set_websocket_manager(self)
-        print(f"[Monitor] ConnectionManager manually bound to loop: {id(self.loop)}")
+        _logger.info(f"ConnectionManager bound to loop: {id(self.loop)}")
 
     async def connect(self, websocket: WebSocket, thread_id: str) -> None:
         """接受 WebSocket 连接，并按 thread_id 保存"""
         await websocket.accept()
         self.active_connections[thread_id] = websocket
-        print(f"Client connected: {thread_id}")
+        _logger.info(f"WebSocket connected: {thread_id}")
 
     def disconnect(self, websocket: WebSocket, thread_id: str) -> None:
         """移除已经断开的 WebSocket 连接"""
         if self.active_connections.get(thread_id) is websocket:
             del self.active_connections[thread_id]
-            print(f"Client disconnected: {thread_id}")
+            _logger.info(f"WebSocket disconnected: {thread_id}")
         else:
             print(f"Stale websocket disconnected, current connection kept: {thread_id}")
 
